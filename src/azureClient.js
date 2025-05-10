@@ -151,21 +151,44 @@ class AzureClient {
    * @param {Array<Object>} testCases - Array of test case objects
    * @param {number} testPlanId - Test plan ID
    * @param {number} testSuiteId - Test suite ID
-   * @returns {Promise<Array<Object>>} - Array of created test cases
+   * @returns {Promise<Object>} - Object containing arrays of created and skipped test cases
    */
   async createTestCases(testCases, testPlanId, testSuiteId) {
     const createdTestCases = [];
+    const skippedTestCases = [];
 
     for (const testCase of testCases) {
+      // Skip test cases that already have a test case ID
+      if (testCase.testCaseId) {
+        console.log(`Skipping test case "${testCase.title}" - already has test case ID ${testCase.testCaseId}`);
+        skippedTestCases.push({
+          id: testCase.testCaseId,
+          title: testCase.title,
+          originalTitle: testCase.originalTitle,
+          tags: testCase.tags,
+          areaPath: testCase.areaPath,
+          testPlanId,
+          testSuiteId,
+          filePath: testCase.filePath
+        });
+        continue;
+      }
+
       try {
         const createdTestCase = await this.createTestCase(testCase, testPlanId, testSuiteId);
+        // Add original title and file path to the created test case
+        createdTestCase.originalTitle = testCase.originalTitle;
+        createdTestCase.filePath = testCase.filePath;
         createdTestCases.push(createdTestCase);
       } catch (error) {
         console.error(`Failed to create test case "${testCase.title}":`, error.message);
       }
     }
 
-    return createdTestCases;
+    return {
+      created: createdTestCases,
+      skipped: skippedTestCases
+    };
   }
 }
 

@@ -86,9 +86,29 @@ async function extractTestCases(pattern) {
 }
 
 /**
+ * Extract test case ID from title if it exists
+ * @param {string} title - Test title
+ * @returns {Object} - Object containing testCaseId and cleanTitle
+ */
+function extractTestCaseIdFromTitle(title) {
+  // Check if title has format "123456: test title"
+  const match = title.match(/^(\d+):\s*(.+)$/);
+  if (match) {
+    return {
+      testCaseId: match[1],
+      cleanTitle: match[2]
+    };
+  }
+  return {
+    testCaseId: null,
+    cleanTitle: title
+  };
+}
+
+/**
  * Extract test cases from file content using regex
  * @param {string} content - File content
- * @returns {Array} - Array of test cases with titles and tags
+ * @returns {Array} - Array of test cases with titles, tags, and test case IDs
  */
 function extractTestCasesFromContent(content) {
   const testCases = [];
@@ -97,6 +117,7 @@ function extractTestCasesFromContent(content) {
   // This regex looks for patterns like:
   // 1. it('title', { tags: ['tag1', 'tag2'] }, () => {
   // 2. it('title', { tags: '@tag1, @tag2' }, () => {
+  // 3. it('123456: title', { tags: ['tag1', 'tag2'] }, () => {
 
   // First, try to match array format: { tags: ['tag1', 'tag2'] }
   const arrayRegex = /it\s*\(\s*['"](.+?)['"]\s*,\s*\{\s*tags\s*:\s*\[(.*?)\]\s*\}\s*,/g;
@@ -107,8 +128,11 @@ function extractTestCasesFromContent(content) {
   // Process matches from array format
   let match;
   while ((match = arrayRegex.exec(content)) !== null) {
-    const title = match[1];
+    const fullTitle = match[1];
     const tagsString = match[2];
+
+    // Extract test case ID from title if it exists
+    const { testCaseId, cleanTitle } = extractTestCaseIdFromTitle(fullTitle);
 
     // Parse tags from string
     const tags = tagsString
@@ -117,15 +141,20 @@ function extractTestCasesFromContent(content) {
       .filter(tag => tag);
 
     testCases.push({
-      title,
+      title: cleanTitle,
+      originalTitle: fullTitle,
+      testCaseId,
       tags
     });
   }
 
   // Process matches from string format
   while ((match = stringRegex.exec(content)) !== null) {
-    const title = match[1];
+    const fullTitle = match[1];
     const tagsString = match[2];
+
+    // Extract test case ID from title if it exists
+    const { testCaseId, cleanTitle } = extractTestCaseIdFromTitle(fullTitle);
 
     // Parse tags from string
     const tags = tagsString
@@ -134,7 +163,9 @@ function extractTestCasesFromContent(content) {
       .filter(tag => tag);
 
     testCases.push({
-      title,
+      title: cleanTitle,
+      originalTitle: fullTitle,
+      testCaseId,
       tags
     });
   }
@@ -143,5 +174,6 @@ function extractTestCasesFromContent(content) {
 }
 
 module.exports = {
-  extractTestCases
+  extractTestCases,
+  extractTestCaseIdFromTitle
 };

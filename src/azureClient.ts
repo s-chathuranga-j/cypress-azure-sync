@@ -2,6 +2,7 @@
  * Client for interacting with Azure DevOps REST API
  */
 import axios, { AxiosInstance } from 'axios';
+import { TestCase } from './cypressParser';
 
 interface AzureClientConfig {
   organization: string;
@@ -11,22 +12,20 @@ interface AzureClientConfig {
   automationStateField?: string;
 }
 
-interface TestCase {
-  title: string;
-  tags: string[];
-  areaPath?: string;
-  filePath?: string;
-  testPlanId?: string;
-  testSuiteId?: string;
-}
-
 interface CreatedTestCase {
   id: string;
   title: string;
+  originalTitle?: string;
   tags: string[];
   areaPath?: string;
   testPlanId: string | null;
   testSuiteId: string | null;
+  filePath?: string;
+}
+
+interface TestCaseResult {
+  created: CreatedTestCase[];
+  skipped: CreatedTestCase[];
 }
 
 class AzureClient {
@@ -138,10 +137,12 @@ class AzureClient {
         return {
           id: workItemId,
           title: testCase.title,
+          originalTitle: testCase.originalTitle,
           tags: testCase.tags,
           areaPath: testCase.areaPath,
           testPlanId,
-          testSuiteId
+          testSuiteId,
+          filePath: testCase.filePath
         };
       } catch (suiteError) {
         console.error('Error adding test case to suite:', (suiteError as any).response?.data || (suiteError as Error).message);
@@ -149,10 +150,12 @@ class AzureClient {
         return {
           id: workItemId,
           title: testCase.title,
+          originalTitle: testCase.originalTitle,
           tags: testCase.tags,
           areaPath: testCase.areaPath,
           testPlanId: null,  // Don't include test plan ID if there was an error
-          testSuiteId: null  // Don't include test suite ID if there was an error
+          testSuiteId: null,  // Don't include test suite ID if there was an error
+          filePath: testCase.filePath
         };
       }
     } catch (error) {
@@ -163,10 +166,12 @@ class AzureClient {
         return {
           id: workItemId,
           title: testCase.title,
+          originalTitle: testCase.originalTitle,
           tags: testCase.tags,
           areaPath: testCase.areaPath,
           testPlanId: null,
-          testSuiteId: null
+          testSuiteId: null,
+          filePath: testCase.filePath
         };
       }
 
@@ -179,12 +184,29 @@ class AzureClient {
    * @param testCases - Array of test case objects
    * @param testPlanId - Test plan ID
    * @param testSuiteId - Test suite ID
-   * @returns Array of created test cases
+   * @returns Object containing arrays of created and skipped test cases
    */
-  async createTestCases(testCases: TestCase[], testPlanId: string, testSuiteId: string): Promise<CreatedTestCase[]> {
+  async createTestCases(testCases: TestCase[], testPlanId: string, testSuiteId: string): Promise<TestCaseResult> {
     const createdTestCases: CreatedTestCase[] = [];
+    const skippedTestCases: CreatedTestCase[] = [];
 
     for (const testCase of testCases) {
+      // Skip test cases that already have a test case ID
+      if (testCase.testCaseId) {
+        console.log(`Skipping test case "${testCase.title}" - already has test case ID ${testCase.testCaseId}`);
+        skippedTestCases.push({
+          id: testCase.testCaseId,
+          title: testCase.title,
+          originalTitle: testCase.originalTitle,
+          tags: testCase.tags,
+          areaPath: testCase.areaPath,
+          testPlanId,
+          testSuiteId,
+          filePath: testCase.filePath
+        });
+        continue;
+      }
+
       try {
         const createdTestCase = await this.createTestCase(testCase, testPlanId, testSuiteId);
         createdTestCases.push(createdTestCase);
@@ -193,7 +215,10 @@ class AzureClient {
       }
     }
 
-    return createdTestCases;
+    return {
+      created: createdTestCases,
+      skipped: skippedTestCases
+    };
   }
 }
 

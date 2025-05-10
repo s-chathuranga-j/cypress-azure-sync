@@ -7,9 +7,11 @@ A Cypress plugin to sync tests with Azure Test Plans.
 This plugin automates the process of creating test cases in Azure Test Plans based on Cypress test specifications. It:
 
 1. Extracts test titles, tags, and metadata (Test Plan ID, Test Suite ID, Area Path) from Cypress spec files
-2. Creates test cases in Azure Test Plans via the REST API, using the metadata from each spec file
-3. Sets the automation state field (configurable, default is 'Custom.AutomationState') to "Automated" for each test case
-4. Generates a mapping document between test titles and Azure Test Plan IDs
+2. Identifies tests that already have Azure Test Plan IDs in their titles (format: "123456: should login successfully")
+3. Creates test cases in Azure Test Plans via the REST API for tests that don't already have IDs
+4. Sets the automation state field (configurable, default is 'Custom.AutomationState') to "Automated" for each test case
+5. Updates spec files with test case IDs after creation, adding the ID to the test title
+6. Generates a mapping document between test titles and Azure Test Plan IDs
 
 ## Prerequisites
 
@@ -203,6 +205,20 @@ Each spec file can include the following comments at the beginning of the file t
 
 These values will be used when creating test cases in Azure Test Plans. If these comments are not present in a spec file, the plugin will fall back to using the values from the configuration.
 
+### Test Case ID Format (Optional)
+
+If a test already has an Azure Test Plan ID, you can include it in the test title using the format `<ID>: <title>`:
+
+```javascript
+describe('Test Suite', () => {
+  it('123456: should do something', { tags: ['tag1', 'tag2'] }, () => {
+    // Test implementation
+  });
+});
+```
+
+Tests with existing IDs will be skipped during the creation process. This is useful for tests that have already been synced with Azure Test Plans.
+
 ### Array Format
 ```javascript
 describe('Test Suite', () => {
@@ -220,6 +236,26 @@ describe('Test Suite', () => {
   });
 });
 ```
+
+## Automatic Test Case ID Updates
+
+After creating test cases in Azure Test Plans, the plugin automatically updates your spec files by adding the test case ID to the test title. For example:
+
+Before:
+```javascript
+it('should do something', { tags: ['tag1', 'tag2'] }, () => {
+  // Test implementation
+});
+```
+
+After:
+```javascript
+it('123456: should do something', { tags: ['tag1', 'tag2'] }, () => {
+  // Test implementation
+});
+```
+
+This makes it easy to track which tests have already been synced with Azure Test Plans and prevents duplicate test cases from being created in subsequent runs.
 
 ## Output
 
