@@ -50,17 +50,21 @@ const config: Config = {
 
 /**
  * Main function to sync Cypress tests with Azure Test Plans
+ * @param customConfig - Optional custom configuration
  */
-export async function syncCypressWithAzureTestPlans(): Promise<void> {
+export async function syncCypressWithAzureTestPlans(customConfig?: any): Promise<void> {
   try {
     console.log('Starting Cypress to Azure Test Plans sync...');
 
+    // Use custom config if provided, otherwise use default config
+    const effectiveConfig = customConfig || config;
+
     // Validate configuration
-    validateConfig(config);
+    validateConfig(effectiveConfig);
 
     // Extract test cases from Cypress spec files
-    console.log(`Extracting test cases from Cypress spec files: ${config.cypress.specPattern}`);
-    const testCases = await cypressParser.extractTestCases(config.cypress.specPattern || '');
+    console.log(`Extracting test cases from Cypress spec files: ${effectiveConfig.cypress.specPattern}`);
+    const testCases = await cypressParser.extractTestCases(effectiveConfig.cypress.specPattern || '');
 
     if (testCases.length === 0) {
       console.log('No test cases found. Exiting.');
@@ -71,11 +75,11 @@ export async function syncCypressWithAzureTestPlans(): Promise<void> {
 
     // Initialize Azure DevOps client
     const azureClient = new AzureClient({
-      organization: config.azure.organization || '',
-      project: config.azure.project || '',
-      token: config.azure.token || '',
-      apiVersion: config.azure.apiVersion,
-      automationStateField: config.azure.automationStateField
+      organization: effectiveConfig.azure.organization || '',
+      project: effectiveConfig.azure.project || '',
+      token: effectiveConfig.azure.token || '',
+      apiVersion: effectiveConfig.azure.apiVersion,
+      automationStateField: effectiveConfig.azure.automationStateField
     });
 
     // Group test cases by test plan ID and test suite ID
@@ -88,8 +92,8 @@ export async function syncCypressWithAzureTestPlans(): Promise<void> {
     const testCaseGroups: Record<string, TestCaseGroup> = {};
     testCases.forEach(testCase => {
       // Use test plan and suite from spec file, or fall back to environment variables
-      const testPlanId = testCase.testPlanId || config.azure.testPlanId;
-      const testSuiteId = testCase.testSuiteId || config.azure.testSuiteId;
+      const testPlanId = testCase.testPlanId || effectiveConfig.azure.testPlanId;
+      const testSuiteId = testCase.testSuiteId || effectiveConfig.azure.testSuiteId;
 
       if (!testPlanId || !testSuiteId) {
         console.warn(`Skipping test case "${testCase.title}" - missing test plan ID or test suite ID`);
@@ -142,7 +146,7 @@ export async function syncCypressWithAzureTestPlans(): Promise<void> {
 
     // Generate mapping document
     console.log('Generating mapping document...');
-    const mappingResult = await generateMappingDocument(allTestCases, config.output.mappingPath);
+    const mappingResult = await generateMappingDocument(allTestCases, effectiveConfig.output.mappingPath);
 
     console.log('Sync completed successfully!');
     console.log(`Mapping documents created at:

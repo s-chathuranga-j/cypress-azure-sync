@@ -13,11 +13,11 @@ interface AzureClientConfig {
 }
 
 interface CreatedTestCase {
-  id: string;
+  id: string | null;
   title: string;
   originalTitle?: string;
   tags: string[];
-  areaPath?: string;
+  areaPath?: string | null;
   testPlanId: string | null;
   testSuiteId: string | null;
   filePath?: string;
