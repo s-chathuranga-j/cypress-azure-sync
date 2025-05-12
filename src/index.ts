@@ -7,6 +7,7 @@ import * as cypressParser from './cypressParser';
 import AzureClient from './azureClient';
 import { generateMappingDocument } from './mappingGenerator';
 import { updateSpecFiles } from './specUpdater';
+import { initAzureSync } from './plugin';
 
 // Load environment variables
 dotenv.config();
@@ -191,6 +192,9 @@ if (require.main === module) {
   syncCypressWithAzureTestPlans();
 }
 
+export { initAzureSync };
+
 export default {
-  syncCypressWithAzureTestPlans
+  syncCypressWithAzureTestPlans,
+  initAzureSync
 };

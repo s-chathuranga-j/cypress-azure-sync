@@ -36,6 +36,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.initAzureSync = void 0;
 exports.syncCypressWithAzureTestPlans = syncCypressWithAzureTestPlans;
 /**
  * Main module to sync Cypress tests with Azure Test Plans
@@ -46,6 +47,8 @@ const cypressParser = __importStar(require("./cypressParser"));
 const azureClient_1 = __importDefault(require("./azureClient"));
 const mappingGenerator_1 = require("./mappingGenerator");
 const specUpdater_1 = require("./specUpdater");
+const plugin_1 = require("./plugin");
+Object.defineProperty(exports, "initAzureSync", { enumerable: true, get: function () { return plugin_1.initAzureSync; } });
 // Load environment variables
 dotenv.config();
 const config = {
@@ -175,6 +178,7 @@ if (require.main === module) {
     syncCypressWithAzureTestPlans();
 }
 exports.default = {
-    syncCypressWithAzureTestPlans
+    syncCypressWithAzureTestPlans,
+    initAzureSync: plugin_1.initAzureSync
 };
 //# sourceMappingURL=index.js.map
