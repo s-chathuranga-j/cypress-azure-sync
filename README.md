@@ -195,12 +195,24 @@ For the plugin to work correctly, your Cypress tests should include tags in one 
 
 ### Spec File Metadata Comments (Optional)
 
-Each spec file can include the following comments at the beginning of the file to specify the Test Plan ID, Test Suite ID, and Area Path for the tests in that file:
+Each spec file can include comments at the beginning of the file to specify the Test Plan ID, Test Suite ID, and Area Path for the tests in that file. You can use either regular comments or JSDoc comments:
+
+#### Regular Comments
 
 ```javascript
 // TestPlanId = 170880
 // TestSuiteId = 170921
 // AreaPath = 'Team Sports Application\Baseball Contextual Services\Cache Service\Levels'
+```
+
+#### JSDoc Comments
+
+```javascript
+/**
+ * TestPlanId = 170880
+ * TestSuiteId = 170921
+ * AreaPath = 'Team Sports Application\Baseball Contextual Services\Cache Service\Levels'
+ */
 ```
 
 These values will be used when creating test cases in Azure Test Plans. If these comments are not present in a spec file, the plugin will fall back to using the values from the configuration.

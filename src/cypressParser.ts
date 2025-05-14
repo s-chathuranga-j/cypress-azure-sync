@@ -68,23 +68,46 @@ function extractMetadataFromComments(content: string): SpecFileMetadata {
     areaPath: null
   };
 
+  // Helper function to extract metadata using both comment styles
+  const extractMetadata = (key: string, valuePattern: string): string | null => {
+    // Try regular comment format
+    const regularPattern = new RegExp(`\\/\\/\\s*${key}\\s*=\\s*${valuePattern}`);
+    const regularMatch = content.match(regularPattern);
+    if (regularMatch) {
+      return regularMatch[1];
+    }
+
+    // Try JSDoc comment format (first line)
+    const jsdocFirstLinePattern = new RegExp(`\\/\\*\\*[\\s\\*]*${key}\\s*=\\s*${valuePattern}`);
+    const jsdocFirstLineMatch = content.match(jsdocFirstLinePattern);
+    if (jsdocFirstLineMatch) {
+      return jsdocFirstLineMatch[1];
+    }
+
+    // Try JSDoc comment format (subsequent lines)
+    const jsdocSubsequentLinePattern = new RegExp(`\\/\\*\\*[\\s\\S]*?\\*\\s*${key}\\s*=\\s*${valuePattern}`);
+    const jsdocSubsequentLineMatch = content.match(jsdocSubsequentLinePattern);
+    if (jsdocSubsequentLineMatch) {
+      return jsdocSubsequentLineMatch[1];
+    }
+
+    return null;
+  };
+
   // Extract TestPlanId
-  const testPlanMatch = content.match(/\/\/\s*TestPlanId\s*=\s*(\d+)/);
-  if (testPlanMatch && testPlanMatch[1]) {
-    metadata.testPlanId = testPlanMatch[1];
-  }
+  metadata.testPlanId = extractMetadata('TestPlanId', '(\\d+)');
 
   // Extract TestSuiteId
-  const testSuiteMatch = content.match(/\/\/\s*TestSuiteId\s*=\s*(\d+)/);
-  if (testSuiteMatch && testSuiteMatch[1]) {
-    metadata.testSuiteId = testSuiteMatch[1];
-  }
+  metadata.testSuiteId = extractMetadata('TestSuiteId', '(\\d+)');
 
   // Extract AreaPath - handles both quoted and unquoted formats
-  const areaPathMatch = content.match(/\/\/\s*AreaPath\s*=\s*(?:'([^']+)'|"([^"]+)"|([^\s]+))/);
-  if (areaPathMatch) {
-    // Use the first non-undefined capture group
-    metadata.areaPath = areaPathMatch[1] || areaPathMatch[2] || areaPathMatch[3];
+  const areaPathValue = extractMetadata('AreaPath', `(?:'([^']+)'|"([^"]+)"|([^\\s]+))`);
+  if (areaPathValue) {
+    // Parse the area path value
+    const areaPathMatch = areaPathValue.match(/(?:'([^']+)'|"([^"]+)"|([^\s]+))/);
+    if (areaPathMatch) {
+      metadata.areaPath = areaPathMatch[1] || areaPathMatch[2] || areaPathMatch[3];
+    }
   }
 
   return metadata;
@@ -161,7 +184,7 @@ function extractTestCasesFromContent(content: string): TestCase[] {
   while ((match = arrayRegex.exec(content)) !== null) {
     const fullTitle = match[1];
     const tagsString = match[2];
-    
+
     // Extract test case ID from title if it exists
     const { testCaseId, cleanTitle } = extractTestCaseIdFromTitle(fullTitle);
 
@@ -183,7 +206,7 @@ function extractTestCasesFromContent(content: string): TestCase[] {
   while ((match = stringRegex.exec(content)) !== null) {
     const fullTitle = match[1];
     const tagsString = match[2];
-    
+
     // Extract test case ID from title if it exists
     const { testCaseId, cleanTitle } = extractTestCaseIdFromTitle(fullTitle);
 
