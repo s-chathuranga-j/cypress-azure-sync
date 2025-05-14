@@ -257,6 +257,34 @@ it('123456: should do something', { tags: ['tag1', 'tag2'] }, () => {
 
 This makes it easy to track which tests have already been synced with Azure Test Plans and prevents duplicate test cases from being created in subsequent runs.
 
+### Handling Duplicate Test Names
+
+The plugin properly handles multiple tests with the same name in the same test file. Each test with the same name will be assigned its own unique test case ID in Azure DevOps, and the spec file will be updated accordingly. For example:
+
+Before:
+```javascript
+it('should do something', { tags: ['tag1', 'tag2'] }, () => {
+  // First implementation
+});
+
+it('should do something', { tags: ['tag3', 'tag4'] }, () => {
+  // Second implementation
+});
+```
+
+After:
+```javascript
+it('123456: should do something', { tags: ['tag1', 'tag2'] }, () => {
+  // First implementation
+});
+
+it('789012: should do something', { tags: ['tag3', 'tag4'] }, () => {
+  // Second implementation
+});
+```
+
+This ensures that each test case in Azure DevOps is correctly mapped to its corresponding test in the spec file, even when multiple tests have the same name.
+
 ## Output
 
 The plugin generates two mapping documents:
