@@ -19,7 +19,8 @@
     "cypress-plugin",
     "azure",
     "test-plans",
-    "sync"
+    "sync",
+    "cypress-azure-sync"
   ],
   "author": "Chathuranga Jayasinghe",
   "license": "MIT",
