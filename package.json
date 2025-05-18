@@ -4,6 +4,9 @@
   "description": "A Cypress plugin to sync tests with Azure Test Plans",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "bin": {
+    "cypress-azure-sync": "dist/cli.js"
+  },
   "scripts": {
     "start": "node src/index.js",
     "build": "tsc",

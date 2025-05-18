@@ -170,6 +170,8 @@ export default defineConfig({
 
 ### Running the Sync
 
+#### Using Cypress Task
+
 You can trigger the sync in your Cypress tests:
 
 ```javascript
@@ -187,6 +189,40 @@ Or with options:
 cy.task('syncWithAzure', {
   specPattern: 'cypress/e2e/specific-folder/**/*.spec.js'
 });
+```
+
+#### Using NPX Command (CLI)
+
+You can also run the sync directly from the command line using npx:
+
+```bash
+npx cypress-azure-sync
+```
+
+This will use the configuration from your `cypress-azure-sync.config.js` file or environment variables.
+
+You can specify a custom configuration file:
+
+```bash
+npx cypress-azure-sync sync --config=./path/to/config.js
+```
+
+To create a sample configuration file:
+
+```bash
+npx cypress-azure-sync init
+```
+
+Or specify a custom output path for the configuration file:
+
+```bash
+npx cypress-azure-sync init --output=./path/to/config.js
+```
+
+For help and available commands:
+
+```bash
+npx cypress-azure-sync help
 ```
 
 ## Cypress Test Format
