@@ -333,7 +333,7 @@ The plugin generates two mapping documents:
 Example CSV format:
 ```
 Test Case ID,Test Title,Tags,Area Path,Test Plan ID,Test Suite ID
-238226,"Validate get all levels response schema","@levels, @api","Team Sports Application\Baseball Contextual Services\Cache Service\Levels",170880,170921
+238226,"Validate get all levels response schema","@levels, @api","Your Project Name\Application Name\Feature",170880,170921
 ```
 
 ## Azure DevOps Permissions
