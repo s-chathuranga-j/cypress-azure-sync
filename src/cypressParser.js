@@ -17,23 +17,69 @@ function extractMetadataFromComments(content) {
     areaPath: null
   };
 
+  // Helper function to extract metadata using both comment styles
+  const extractMetadata = (key, valuePattern) => {
+    // Try regular comment format
+    const regularPattern = new RegExp(`\\/\\/\\s*${key}\\s*=\\s*${valuePattern}`);
+    const regularMatch = content.match(regularPattern);
+    if (regularMatch) {
+      return regularMatch[1];
+    }
+
+    // Try JSDoc comment format (first line)
+    const jsdocFirstLinePattern = new RegExp(`\\/\\*\\*[\\s\\*]*${key}\\s*=\\s*${valuePattern}`);
+    const jsdocFirstLineMatch = content.match(jsdocFirstLinePattern);
+    if (jsdocFirstLineMatch) {
+      return jsdocFirstLineMatch[1];
+    }
+
+    // Try JSDoc comment format (subsequent lines)
+    const jsdocSubsequentLinePattern = new RegExp(`\\/\\*\\*[\\s\\S]*?\\*\\s*${key}\\s*=\\s*${valuePattern}`);
+    const jsdocSubsequentLineMatch = content.match(jsdocSubsequentLinePattern);
+    if (jsdocSubsequentLineMatch) {
+      return jsdocSubsequentLineMatch[1];
+    }
+
+    return null;
+  };
+
   // Extract TestPlanId
-  const testPlanMatch = content.match(/\/\/\s*TestPlanId\s*=\s*(\d+)/);
-  if (testPlanMatch && testPlanMatch[1]) {
-    metadata.testPlanId = testPlanMatch[1];
-  }
+  metadata.testPlanId = extractMetadata('TestPlanId', '(\\d+)');
 
   // Extract TestSuiteId
-  const testSuiteMatch = content.match(/\/\/\s*TestSuiteId\s*=\s*(\d+)/);
-  if (testSuiteMatch && testSuiteMatch[1]) {
-    metadata.testSuiteId = testSuiteMatch[1];
-  }
+  metadata.testSuiteId = extractMetadata('TestSuiteId', '(\\d+)');
 
   // Extract AreaPath - handles both quoted and unquoted formats
-  const areaPathMatch = content.match(/\/\/\s*AreaPath\s*=\s*(?:'([^']+)'|"([^"]+)"|([^\s]+))/);
-  if (areaPathMatch) {
-    // Use the first non-undefined capture group
-    metadata.areaPath = areaPathMatch[1] || areaPathMatch[2] || areaPathMatch[3];
+  // For JSDoc comments, we need to handle the case where the area path is on a separate line
+  // and might contain spaces and special characters
+  let areaPath = null;
+
+  // Try to match JSDoc comment with area path on a separate line
+  const jsdocAreaPathMatch = content.match(/\*\s*AreaPath\s*=\s*'([^']+)'/);
+  if (jsdocAreaPathMatch && jsdocAreaPathMatch[1]) {
+    areaPath = jsdocAreaPathMatch[1];
+  } else {
+    // Try the regular approach with extractMetadata
+    const areaPathValue = extractMetadata('AreaPath', `(?:'([^']+)'|"([^"]+)"|([^\\s]+))`);
+    if (areaPathValue) {
+      // Parse the area path value
+      const areaPathMatch = areaPathValue.match(/(?:'([^']+)'|"([^"]+)"|([^\s]+))/);
+      if (areaPathMatch) {
+        // Get the matched value (could be in group 1, 2, or 3)
+        areaPath = areaPathMatch[1] || areaPathMatch[2] || areaPathMatch[3];
+      }
+    }
+  }
+
+  // If we found an area path, process it
+  if (areaPath) {
+    // If the area path contains escaped backslashes (\\), replace them with single backslashes
+    // This is necessary because in JavaScript strings, backslashes need to be escaped
+    if (areaPath.includes('\\\\')) {
+      areaPath = areaPath.replace(/\\\\/g, '\\');
+    }
+
+    metadata.areaPath = areaPath;
   }
 
   return metadata;
@@ -175,5 +221,6 @@ function extractTestCasesFromContent(content) {
 
 module.exports = {
   extractTestCases,
-  extractTestCaseIdFromTitle
+  extractTestCaseIdFromTitle,
+  extractMetadataFromComments
 };

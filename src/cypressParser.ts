@@ -61,7 +61,7 @@ export function extractTestCaseIdFromTitle(title: string): TitleParseResult {
  * @param content - File content
  * @returns Object containing TestPlanId, TestSuiteId, and AreaPath
  */
-function extractMetadataFromComments(content: string): SpecFileMetadata {
+export function extractMetadataFromComments(content: string): SpecFileMetadata {
   const metadata: SpecFileMetadata = {
     testPlanId: null,
     testSuiteId: null,
@@ -101,13 +101,36 @@ function extractMetadataFromComments(content: string): SpecFileMetadata {
   metadata.testSuiteId = extractMetadata('TestSuiteId', '(\\d+)');
 
   // Extract AreaPath - handles both quoted and unquoted formats
-  const areaPathValue = extractMetadata('AreaPath', `(?:'([^']+)'|"([^"]+)"|([^\\s]+))`);
-  if (areaPathValue) {
-    // Parse the area path value
-    const areaPathMatch = areaPathValue.match(/(?:'([^']+)'|"([^"]+)"|([^\s]+))/);
-    if (areaPathMatch) {
-      metadata.areaPath = areaPathMatch[1] || areaPathMatch[2] || areaPathMatch[3];
+  // For JSDoc comments, we need to handle the case where the area path is on a separate line
+  // and might contain spaces and special characters
+  let areaPath: string | null = null;
+
+  // Try to match JSDoc comment with area path on a separate line
+  const jsdocAreaPathMatch = content.match(/\*\s*AreaPath\s*=\s*'([^']+)'/);
+  if (jsdocAreaPathMatch && jsdocAreaPathMatch[1]) {
+    areaPath = jsdocAreaPathMatch[1];
+  } else {
+    // Try the regular approach with extractMetadata
+    const areaPathValue = extractMetadata('AreaPath', `(?:'([^']+)'|"([^"]+)"|([^\\s]+))`);
+    if (areaPathValue) {
+      // Parse the area path value
+      const areaPathMatch = areaPathValue.match(/(?:'([^']+)'|"([^"]+)"|([^\s]+))/);
+      if (areaPathMatch) {
+        // Get the matched value (could be in group 1, 2, or 3)
+        areaPath = areaPathMatch[1] || areaPathMatch[2] || areaPathMatch[3];
+      }
     }
+  }
+
+  // If we found an area path, process it
+  if (areaPath) {
+    // If the area path contains escaped backslashes (\\), replace them with single backslashes
+    // This is necessary because in JavaScript strings, backslashes need to be escaped
+    if (areaPath.includes('\\\\')) {
+      areaPath = areaPath.replace(/\\\\/g, '\\');
+    }
+
+    metadata.areaPath = areaPath;
   }
 
   return metadata;
