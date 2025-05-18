@@ -238,7 +238,7 @@ Each spec file can include comments at the beginning of the file to specify the 
 ```javascript
 // TestPlanId = 170880
 // TestSuiteId = 170921
-// AreaPath = 'Team Sports Application\Baseball Contextual Services\Cache Service\Levels'
+// AreaPath = 'Your Project Name\Application Name\Feature'
 ```
 
 #### JSDoc Comments
@@ -247,7 +247,7 @@ Each spec file can include comments at the beginning of the file to specify the 
 /**
  * TestPlanId = 170880
  * TestSuiteId = 170921
- * AreaPath = 'Team Sports Application\Baseball Contextual Services\Cache Service\Levels'
+ * AreaPath = 'Your Project Name\Application Name\Feature'
  */
 ```
 
@@ -271,15 +271,6 @@ Tests with existing IDs will be skipped during the creation process. This is use
 ```javascript
 describe('Test Suite', () => {
   it('should do something', { tags: ['tag1', 'tag2'] }, () => {
-    // Test implementation
-  });
-});
-```
-
-### String Format
-```javascript
-describe('Test Suite', () => {
-  it('Validate get all CSV recipients response schema', { tags: '@csvrecipients, @api' }, () => {
     // Test implementation
   });
 });
