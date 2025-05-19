@@ -1,0 +1,137 @@
+/**
+ * Utility to update Cypress spec files with test case IDs
+ */
+import * as fs from 'fs';
+
+/**
+ * Update a spec file with test case IDs
+ * @param filePath - Path to the spec file
+ * @param testCases - Array of test cases with IDs
+ * @returns Promise resolving to number of updated test cases
+ */
+export async function updateSpecFile(
+  filePath: string,
+  testCases: any[]
+): Promise<number> {
+  try {
+    // Read the file content
+    let content = fs.readFileSync(filePath, 'utf8');
+    let updatedCount = 0;
+
+    // Group test cases by title to handle duplicates
+    const testCasesByTitle: Record<string, any[]> = {};
+
+    // Group test cases by title
+    testCases.forEach(testCase => {
+      if (!testCase.originalTitle || !testCase.id) {
+        return;
+      }
+
+      if (!testCasesByTitle[testCase.originalTitle]) {
+        testCasesByTitle[testCase.originalTitle] = [];
+      }
+
+      testCasesByTitle[testCase.originalTitle].push(testCase);
+    });
+
+    // Process each unique title
+    for (const title in testCasesByTitle) {
+      const casesWithSameTitle = testCasesByTitle[title];
+
+      // Escape special characters for regex
+      const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+      // Create a regex pattern that captures the entire it() block with the title
+      const pattern = `(it\\s*\\(\\s*)(['"])${escapedTitle}\\2`;
+      const regex = new RegExp(pattern, 'g');
+
+      // Find all matches
+      let match;
+      let matchCount = 0;
+      let lastIndex = 0;
+      let newContent = '';
+
+      // Process each match
+      while (matchCount < casesWithSameTitle.length && (match = regex.exec(content)) !== null) {
+        const testCase = casesWithSameTitle[matchCount];
+        const newTitle = `${testCase.id}: ${testCase.title}`;
+
+        // Add content up to this match
+        newContent += content.substring(lastIndex, match.index);
+
+        // Add the replacement (preserving the original quote type)
+        newContent += `${match[1]}${match[2]}${newTitle}${match[2]}`;
+
+        // Update lastIndex to after the matched title
+        lastIndex = match.index + match[0].length;
+
+        matchCount++;
+        updatedCount++;
+        console.log(`Updated test case in ${filePath}: "${title}" -> "${newTitle}"`);
+      }
+
+      // Add the rest of the content
+      if (matchCount > 0) {
+        newContent += content.substring(lastIndex);
+        content = newContent;
+      }
+
+      // If we have fewer matches than test cases, log a warning
+      if (matchCount < casesWithSameTitle.length) {
+        console.warn(`Warning: Found ${matchCount} occurrences of "${title}" but have ${casesWithSameTitle.length} test cases with this title`);
+      }
+    }
+
+    // Write the updated content back to the file
+    if (updatedCount > 0) {
+      fs.writeFileSync(filePath, content, 'utf8');
+      console.log(`Updated ${updatedCount} test cases in ${filePath}`);
+    }
+
+    return updatedCount;
+  } catch (error) {
+    console.error(`Error updating spec file ${filePath}:`, error);
+    throw error;
+  }
+}
+
+/**
+ * Update multiple spec files with test case IDs
+ * @param testCases - Array of test cases with IDs and file paths
+ * @returns Promise resolving to total number of updated test cases
+ */
+export async function updateSpecFiles(testCases: any[]): Promise<number> {
+  try {
+    // Group test cases by file path
+    const fileGroups: Record<string, any[]> = {};
+    testCases.forEach(testCase => {
+      if (!testCase.filePath) {
+        return;
+      }
+
+      if (!fileGroups[testCase.filePath]) {
+        fileGroups[testCase.filePath] = [];
+      }
+
+      fileGroups[testCase.filePath].push(testCase);
+    });
+
+    // Update each file
+    let totalUpdatedCount = 0;
+    for (const filePath in fileGroups) {
+      const updatedCount = await updateSpecFile(filePath, fileGroups[filePath]);
+      totalUpdatedCount += updatedCount;
+    }
+
+    console.log(`Total test cases updated: ${totalUpdatedCount}`);
+    return totalUpdatedCount;
+  } catch (error) {
+    console.error('Error updating spec files:', error);
+    throw error;
+  }
+}
+
+export default {
+  updateSpecFile,
+  updateSpecFiles
+};

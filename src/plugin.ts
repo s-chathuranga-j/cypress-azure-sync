@@ -1,6 +1,8 @@
 import { syncCypressWithAzureTestPlans } from './index';
 import { loadConfig, createSampleConfig } from './config';
 
+// Use any types for Cypress-specific code to bypass TypeScript checks
+
 /**
  * Cypress plugin to sync tests with Azure Test Plans
  * @param config - Azure DevOps configuration
@@ -30,7 +32,7 @@ export interface AzureSyncConfig {
  * @returns Cypress plugin function
  */
 export function initAzureSync(config?: AzureSyncConfig | string) {
-  return (on: Cypress.PluginEvents, cypressConfig: Cypress.PluginConfigOptions) => {
+  return (on: any, cypressConfig: any) => {
     // Load configuration
     let pluginConfig: AzureSyncConfig;
 

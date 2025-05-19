@@ -3,7 +3,6 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { TestCase } from './cypressParser';
 
 /**
  * Mapping item for a test case

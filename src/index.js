@@ -6,6 +6,7 @@ const path = require('path');
 const cypressParser = require('./cypressParser');
 const AzureClient = require('./azureClient');
 const { generateMappingDocument } = require('./mappingGenerator');
+const { updateSpecFiles } = require('./specUpdater');
 
 // Configuration from environment variables
 const config = {
@@ -80,26 +81,39 @@ async function syncCypressWithAzureTestPlans() {
 
     // Create test cases in Azure Test Plans for each group
     console.log('Creating test cases in Azure Test Plans...');
-    let createdTestCases = [];
+    let allCreatedTestCases = [];
+    let allSkippedTestCases = [];
 
     for (const key in testCaseGroups) {
       const group = testCaseGroups[key];
-      console.log(`Creating ${group.testCases.length} test cases for Test Plan ${group.testPlanId}, Test Suite ${group.testSuiteId}...`);
+      console.log(`Processing ${group.testCases.length} test cases for Test Plan ${group.testPlanId}, Test Suite ${group.testSuiteId}...`);
 
-      const groupCreatedTestCases = await azureClient.createTestCases(
+      const result = await azureClient.createTestCases(
         group.testCases,
         group.testPlanId,
         group.testSuiteId
       );
 
-      createdTestCases = createdTestCases.concat(groupCreatedTestCases);
+      allCreatedTestCases = allCreatedTestCases.concat(result.created);
+      allSkippedTestCases = allSkippedTestCases.concat(result.skipped);
     }
 
-    console.log(`Created ${createdTestCases.length} test cases in Azure Test Plans.`);
+    console.log(`Created ${allCreatedTestCases.length} test cases in Azure Test Plans.`);
+    console.log(`Skipped ${allSkippedTestCases.length} test cases that already had test case IDs.`);
+
+    // Update spec files with test case IDs
+    if (allCreatedTestCases.length > 0) {
+      console.log('Updating spec files with test case IDs...');
+      const updatedCount = await updateSpecFiles(allCreatedTestCases);
+      console.log(`Updated ${updatedCount} test cases in spec files.`);
+    }
+
+    // Combine created and skipped test cases for mapping document
+    const allTestCases = [...allCreatedTestCases, ...allSkippedTestCases];
 
     // Generate mapping document
     console.log('Generating mapping document...');
-    const mappingResult = await generateMappingDocument(createdTestCases, config.output.mappingPath);
+    const mappingResult = await generateMappingDocument(allTestCases, config.output.mappingPath);
 
     console.log('Sync completed successfully!');
     console.log(`Mapping documents created at:

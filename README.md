@@ -7,9 +7,11 @@ A Cypress plugin to sync tests with Azure Test Plans.
 This plugin automates the process of creating test cases in Azure Test Plans based on Cypress test specifications. It:
 
 1. Extracts test titles, tags, and metadata (Test Plan ID, Test Suite ID, Area Path) from Cypress spec files
-2. Creates test cases in Azure Test Plans via the REST API, using the metadata from each spec file
-3. Sets the automation state field (configurable, default is 'Custom.AutomationState') to "Automated" for each test case
-4. Generates a mapping document between test titles and Azure Test Plan IDs
+2. Identifies tests that already have Azure Test Plan IDs in their titles (format: "123456: should login successfully")
+3. Creates test cases in Azure Test Plans via the REST API for tests that don't already have IDs
+4. Sets the automation state field (configurable, default is 'Custom.AutomationState') to "Automated" for each test case
+5. Updates spec files with test case IDs after creation, adding the ID to the test title
+6. Generates a mapping document between test titles and Azure Test Plan IDs
 
 ## Prerequisites
 
@@ -168,6 +170,8 @@ export default defineConfig({
 
 ### Running the Sync
 
+#### Using Cypress Task
+
 You can trigger the sync in your Cypress tests:
 
 ```javascript
@@ -187,21 +191,81 @@ cy.task('syncWithAzure', {
 });
 ```
 
+#### Using NPX Command (CLI)
+
+You can also run the sync directly from the command line using npx:
+
+```bash
+npx cypress-azure-sync
+```
+
+This will use the configuration from your `cypress-azure-sync.config.js` file or environment variables.
+
+You can specify a custom configuration file:
+
+```bash
+npx cypress-azure-sync sync --config=./path/to/config.js
+```
+
+To create a sample configuration file:
+
+```bash
+npx cypress-azure-sync init
+```
+
+Or specify a custom output path for the configuration file:
+
+```bash
+npx cypress-azure-sync init --output=./path/to/config.js
+```
+
+For help and available commands:
+
+```bash
+npx cypress-azure-sync help
+```
+
 ## Cypress Test Format
 
 For the plugin to work correctly, your Cypress tests should include tags in one of the following formats:
 
 ### Spec File Metadata Comments (Optional)
 
-Each spec file can include the following comments at the beginning of the file to specify the Test Plan ID, Test Suite ID, and Area Path for the tests in that file:
+Each spec file can include comments at the beginning of the file to specify the Test Plan ID, Test Suite ID, and Area Path for the tests in that file. You can use either regular comments or JSDoc comments:
+
+#### Regular Comments
 
 ```javascript
 // TestPlanId = 170880
 // TestSuiteId = 170921
-// AreaPath = 'Team Sports Application\Baseball Contextual Services\Cache Service\Levels'
+// AreaPath = 'Your Project Name\Application Name\Feature'
+```
+
+#### JSDoc Comments
+
+```javascript
+/**
+ * TestPlanId = 170880
+ * TestSuiteId = 170921
+ * AreaPath = 'Your Project Name\Application Name\Feature'
+ */
 ```
 
 These values will be used when creating test cases in Azure Test Plans. If these comments are not present in a spec file, the plugin will fall back to using the values from the configuration.
+
+### Test Case ID Format (Optional)
+
+If a test already has an Azure Test Plan ID, you can include it in the test title using the format `<ID>: <title>`:
+
+```javascript
+describe('Test Suite', () => {
+  it('123456: should do something', { tags: ['tag1', 'tag2'] }, () => {
+    // Test implementation
+  });
+});
+```
+
+Tests with existing IDs will be skipped during the creation process. This is useful for tests that have already been synced with Azure Test Plans.
 
 ### Array Format
 ```javascript
@@ -212,14 +276,53 @@ describe('Test Suite', () => {
 });
 ```
 
-### String Format
+## Automatic Test Case ID Updates
+
+After creating test cases in Azure Test Plans, the plugin automatically updates your spec files by adding the test case ID to the test title. For example:
+
+Before:
 ```javascript
-describe('Test Suite', () => {
-  it('Validate get all CSV recipients response schema', { tags: '@csvrecipients, @api' }, () => {
-    // Test implementation
-  });
+it('should do something', { tags: ['tag1', 'tag2'] }, () => {
+  // Test implementation
 });
 ```
+
+After:
+```javascript
+it('123456: should do something', { tags: ['tag1', 'tag2'] }, () => {
+  // Test implementation
+});
+```
+
+This makes it easy to track which tests have already been synced with Azure Test Plans and prevents duplicate test cases from being created in subsequent runs.
+
+### Handling Duplicate Test Names
+
+The plugin properly handles multiple tests with the same name in the same test file. Each test with the same name will be assigned its own unique test case ID in Azure DevOps, and the spec file will be updated accordingly. For example:
+
+Before:
+```javascript
+it('should do something', { tags: ['tag1', 'tag2'] }, () => {
+  // First implementation
+});
+
+it('should do something', { tags: ['tag3', 'tag4'] }, () => {
+  // Second implementation
+});
+```
+
+After:
+```javascript
+it('123456: should do something', { tags: ['tag1', 'tag2'] }, () => {
+  // First implementation
+});
+
+it('789012: should do something', { tags: ['tag3', 'tag4'] }, () => {
+  // Second implementation
+});
+```
+
+This ensures that each test case in Azure DevOps is correctly mapped to its corresponding test in the spec file, even when multiple tests have the same name.
 
 ## Output
 
@@ -230,7 +333,7 @@ The plugin generates two mapping documents:
 Example CSV format:
 ```
 Test Case ID,Test Title,Tags,Area Path,Test Plan ID,Test Suite ID
-238226,"Validate get all levels response schema","@levels, @api","Team Sports Application\Baseball Contextual Services\Cache Service\Levels",170880,170921
+238226,"Validate get all levels response schema","@levels, @api","Your Project Name\Application Name\Feature",170880,170921
 ```
 
 ## Azure DevOps Permissions
