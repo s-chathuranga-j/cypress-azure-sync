@@ -1,6 +1,6 @@
 {
   "name": "cypress-azure-sync",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A Cypress plugin to sync tests with Azure Test Plans",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -51,10 +51,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/ChathurangaEE/cypress-azure-sync.git"
+    "url": "https://github.com/s-chathuranga-j/cypress-azure-sync.git"
   },
   "bugs": {
-    "url": "https://github.com/ChathurangaEE/cypress-azure-sync/issues"
+    "url": "https://github.com/s-chathuranga-j/cypress-azure-sync/issues"
   },
-  "homepage": "https://github.com/ChathurangaEE/cypress-azure-sync#readme"
+  "homepage": "https://github.com/s-chathuranga-j/cypress-azure-sync#readme"
 }
