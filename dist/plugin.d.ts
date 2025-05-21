@@ -15,6 +15,7 @@ export interface AzureSyncConfig {
     };
     cypress?: {
         specPattern?: string;
+        testCaseTitleFormats?: string[];
     };
     output?: {
         mappingPath?: string;

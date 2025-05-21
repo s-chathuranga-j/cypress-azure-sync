@@ -65,7 +65,8 @@ export async function syncCypressWithAzureTestPlans(customConfig?: any): Promise
 
     // Extract test cases from Cypress spec files
     console.log(`Extracting test cases from Cypress spec files: ${effectiveConfig.cypress.specPattern}`);
-    const testCases = await cypressParser.extractTestCases(effectiveConfig.cypress.specPattern || '');
+    const testCaseTitleFormats = effectiveConfig.cypress?.testCaseTitleFormats || [];
+    const testCases = await cypressParser.extractTestCases(effectiveConfig.cypress.specPattern || '', testCaseTitleFormats);
 
     if (testCases.length === 0) {
       console.log('No test cases found. Exiting.');
@@ -138,7 +139,8 @@ export async function syncCypressWithAzureTestPlans(customConfig?: any): Promise
     // Update spec files with test case IDs
     if (allCreatedTestCases.length > 0) {
       console.log('Updating spec files with test case IDs...');
-      const updatedCount = await updateSpecFiles(allCreatedTestCases);
+      const testCaseTitleFormatsForUpdate = effectiveConfig.cypress?.testCaseTitleFormats; // Can be undefined
+      const updatedCount = await updateSpecFiles(allCreatedTestCases, testCaseTitleFormatsForUpdate);
       console.log(`Updated ${updatedCount} test cases in spec files.`);
     }
 

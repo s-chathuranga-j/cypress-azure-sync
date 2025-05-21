@@ -73,6 +73,7 @@ const config = {
  * @param customConfig - Optional custom configuration
  */
 async function syncCypressWithAzureTestPlans(customConfig) {
+    var _a, _b;
     try {
         console.log('Starting Cypress to Azure Test Plans sync...');
         // Use custom config if provided, otherwise use default config
@@ -81,7 +82,8 @@ async function syncCypressWithAzureTestPlans(customConfig) {
         validateConfig(effectiveConfig);
         // Extract test cases from Cypress spec files
         console.log(`Extracting test cases from Cypress spec files: ${effectiveConfig.cypress.specPattern}`);
-        const testCases = await cypressParser.extractTestCases(effectiveConfig.cypress.specPattern || '');
+        const testCaseTitleFormats = ((_a = effectiveConfig.cypress) === null || _a === void 0 ? void 0 : _a.testCaseTitleFormats) || [];
+        const testCases = await cypressParser.extractTestCases(effectiveConfig.cypress.specPattern || '', testCaseTitleFormats);
         if (testCases.length === 0) {
             console.log('No test cases found. Exiting.');
             return;
@@ -130,7 +132,8 @@ async function syncCypressWithAzureTestPlans(customConfig) {
         // Update spec files with test case IDs
         if (allCreatedTestCases.length > 0) {
             console.log('Updating spec files with test case IDs...');
-            const updatedCount = await (0, specUpdater_1.updateSpecFiles)(allCreatedTestCases);
+            const testCaseTitleFormatsForUpdate = (_b = effectiveConfig.cypress) === null || _b === void 0 ? void 0 : _b.testCaseTitleFormats; // Can be undefined
+            const updatedCount = await (0, specUpdater_1.updateSpecFiles)(allCreatedTestCases, testCaseTitleFormatsForUpdate);
             console.log(`Updated ${updatedCount} test cases in spec files.`);
         }
         // Combine created and skipped test cases for mapping document

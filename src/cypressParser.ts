@@ -5,18 +5,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { glob } from 'glob';
 
-/**
- * Metadata extracted from spec file comments
- */
-interface SpecFileMetadata {
-  testPlanId: string | null;
-  testSuiteId: string | null;
-  areaPath: string | null;
-}
-
-/**
- * Test case extracted from spec file
- */
 export interface TestCase {
   title: string;
   originalTitle?: string;
@@ -28,27 +16,51 @@ export interface TestCase {
   areaPath?: string | null;
 }
 
-/**
- * Result of extracting test case ID from title
- */
 interface TitleParseResult {
   testCaseId: string | null;
   cleanTitle: string;
 }
 
-/**
- * Extract test case ID from title if it exists
- * @param title - Test title
- * @returns Object containing testCaseId and cleanTitle
- */
-export function extractTestCaseIdFromTitle(title: string): TitleParseResult {
-  // Check if title has format "123456: test title"
-  const match = title.match(/^(\d+):\s*(.+)$/);
-  if (match) {
-    return {
-      testCaseId: match[1],
-      cleanTitle: match[2]
-    };
+// Function to be sure it's the version I expect
+function stringToRegex(regexString: string): RegExp | null {
+  if (!regexString || typeof regexString !== 'string') {
+    return null;
+  }
+  const regexParts = regexString.match(/^\/(.+)\/([gimyus]*)$/);
+  if (regexParts) {
+    try {
+      return new RegExp(regexParts[1], regexParts[2]);
+    } catch (e) {
+      console.error(`Invalid regex: /${regexParts[1]}/${regexParts[2]}`, e);
+      return null;
+    }
+  } else {
+    try {
+      return new RegExp(regexString);
+    } catch (e) {
+      console.error(`Invalid regex string: ${regexString}`, e);
+      return null;
+    }
+  }
+}
+
+export function extractTestCaseIdFromTitle(title: string, testCaseTitleFormats?: string[] | null): TitleParseResult {
+  if (testCaseTitleFormats && testCaseTitleFormats.length > 0) {
+    for (const patternString of testCaseTitleFormats) {
+      if (!patternString) { // Skip null or empty strings in the array
+        continue;
+      }
+      const regex = stringToRegex(patternString);
+      if (regex) {
+        const match = title.match(regex);
+        if (match && match[1] !== undefined && match[2] !== undefined) {
+          return {
+            testCaseId: match[1],
+            cleanTitle: match[2]
+          };
+        }
+      }
+    }
   }
   return {
     testCaseId: null,
@@ -56,124 +68,73 @@ export function extractTestCaseIdFromTitle(title: string): TitleParseResult {
   };
 }
 
-/**
- * Extract metadata from spec file comments
- * @param content - File content
- * @returns Object containing TestPlanId, TestSuiteId, and AreaPath
- */
+interface SpecFileMetadata {
+  testPlanId: string | null;
+  testSuiteId: string | null;
+  areaPath: string | null;
+}
+
 export function extractMetadataFromComments(content: string): SpecFileMetadata {
   const metadata: SpecFileMetadata = {
     testPlanId: null,
     testSuiteId: null,
     areaPath: null
   };
-
-  // Helper function to extract metadata using both comment styles
   const extractMetadata = (key: string, valuePattern: string): string | null => {
-    // Try regular comment format
     const regularPattern = new RegExp(`\\/\\/\\s*${key}\\s*=\\s*${valuePattern}`);
     const regularMatch = content.match(regularPattern);
-    if (regularMatch) {
-      return regularMatch[1];
-    }
-
-    // Try JSDoc comment format (first line)
+    if (regularMatch) return regularMatch[1];
     const jsdocFirstLinePattern = new RegExp(`\\/\\*\\*[\\s\\*]*${key}\\s*=\\s*${valuePattern}`);
     const jsdocFirstLineMatch = content.match(jsdocFirstLinePattern);
-    if (jsdocFirstLineMatch) {
-      return jsdocFirstLineMatch[1];
-    }
-
-    // Try JSDoc comment format (subsequent lines)
+    if (jsdocFirstLineMatch) return jsdocFirstLineMatch[1];
     const jsdocSubsequentLinePattern = new RegExp(`\\/\\*\\*[\\s\\S]*?\\*\\s*${key}\\s*=\\s*${valuePattern}`);
     const jsdocSubsequentLineMatch = content.match(jsdocSubsequentLinePattern);
-    if (jsdocSubsequentLineMatch) {
-      return jsdocSubsequentLineMatch[1];
-    }
-
+    if (jsdocSubsequentLineMatch) return jsdocSubsequentLineMatch[1];
     return null;
   };
-
-  // Extract TestPlanId
   metadata.testPlanId = extractMetadata('TestPlanId', '(\\d+)');
-
-  // Extract TestSuiteId
   metadata.testSuiteId = extractMetadata('TestSuiteId', '(\\d+)');
-
-  // Extract AreaPath - handles both quoted and unquoted formats
-  // For JSDoc comments, we need to handle the case where the area path is on a separate line
-  // and might contain spaces and special characters
   let areaPath: string | null = null;
-
-  // Try to match JSDoc comment with area path on a separate line
   const jsdocAreaPathMatch = content.match(/\*\s*AreaPath\s*=\s*'([^']+)'/);
   if (jsdocAreaPathMatch && jsdocAreaPathMatch[1]) {
     areaPath = jsdocAreaPathMatch[1];
   } else {
-    // Try the regular approach with extractMetadata
     const areaPathValue = extractMetadata('AreaPath', `(?:'([^']+)'|"([^"]+)"|([^\\s]+))`);
     if (areaPathValue) {
-      // Parse the area path value
       const areaPathMatch = areaPathValue.match(/(?:'([^']+)'|"([^"]+)"|([^\s]+))/);
       if (areaPathMatch) {
-        // Get the matched value (could be in group 1, 2, or 3)
         areaPath = areaPathMatch[1] || areaPathMatch[2] || areaPathMatch[3];
       }
     }
   }
-
-  // If we found an area path, process it
   if (areaPath) {
-    // If the area path contains escaped backslashes (\\), replace them with single backslashes
-    // This is necessary because in JavaScript strings, backslashes need to be escaped
     if (areaPath.includes('\\\\')) {
       areaPath = areaPath.replace(/\\\\/g, '\\');
     }
-
     metadata.areaPath = areaPath;
   }
-
   return metadata;
 }
 
-/**
- * Extract test cases from Cypress spec files
- * @param pattern - Glob pattern to find spec files
- * @returns Array of test cases with titles, tags, and metadata
- */
-export async function extractTestCases(pattern: string): Promise<TestCase[]> {
+export async function extractTestCases(pattern: string, testCaseTitleFormats: string[]): Promise<TestCase[]> {
   try {
-    // Find all spec files matching the pattern
     const files = await glob(pattern);
     console.log(`Found ${files.length} spec files`);
-
     const allTestCases: TestCase[] = [];
-
-    // Process each file
     for (const file of files) {
       console.log(`Processing file: ${file}`);
-
-      // Read file content
       const content = fs.readFileSync(file, 'utf8');
-
-      // Extract metadata from comments
       const metadata = extractMetadataFromComments(content);
       console.log(`Extracted metadata from ${file}:`, metadata);
-
-      // Extract test cases using regex
-      const testCases = extractTestCasesFromContent(content);
-
-      // Add file path and metadata to each test case
+      const testCases = extractTestCasesFromContent(content, testCaseTitleFormats);
       testCases.forEach(testCase => {
         testCase.filePath = file;
         testCase.testPlanId = metadata.testPlanId;
         testCase.testSuiteId = metadata.testSuiteId;
         testCase.areaPath = metadata.areaPath;
       });
-
       allTestCases.push(...testCases);
     }
-
     console.log(`Extracted ${allTestCases.length} test cases`);
     return allTestCases;
   } catch (error) {
@@ -182,71 +143,25 @@ export async function extractTestCases(pattern: string): Promise<TestCase[]> {
   }
 }
 
-/**
- * Extract test cases from file content using regex
- * @param content - File content
- * @returns Array of test cases with titles, tags, and test case IDs
- */
-function extractTestCasesFromContent(content: string): TestCase[] {
+function extractTestCasesFromContent(content: string, testCaseTitleFormats: string[]): TestCase[] {
   const testCases: TestCase[] = [];
-
-  // Regular expression to match it() blocks with tags
-  // This regex looks for patterns like:
-  // 1. it('title', { tags: ['tag1', 'tag2'] }, () => {
-  // 2. it('title', { tags: '@tag1, @tag2' }, () => {
-  // 3. it('123456: title', { tags: ['tag1', 'tag2'] }, () => {
-
-  // First, try to match array format: { tags: ['tag1', 'tag2'] }
   const arrayRegex = /it\s*\(\s*['"](.+?)['"]\s*,\s*\{\s*tags\s*:\s*\[(.*?)\]\s*\}\s*,/g;
-
-  // Second, try to match string format: { tags: '@tag1, @tag2' }
   const stringRegex = /it\s*\(\s*['"](.+?)['"]\s*,\s*\{\s*tags\s*:\s*['"](.+?)['"].*?\}\s*,/g;
-
-  // Process matches from array format
   let match: RegExpExecArray | null;
   while ((match = arrayRegex.exec(content)) !== null) {
     const fullTitle = match[1];
     const tagsString = match[2];
-
-    // Extract test case ID from title if it exists
-    const { testCaseId, cleanTitle } = extractTestCaseIdFromTitle(fullTitle);
-
-    // Parse tags from string
-    const tags = tagsString
-      .split(',')
-      .map(tag => tag.trim().replace(/['"]/g, ''))
-      .filter(tag => tag);
-
-    testCases.push({
-      title: cleanTitle,
-      originalTitle: fullTitle,
-      testCaseId,
-      tags
-    });
+    const { testCaseId, cleanTitle } = extractTestCaseIdFromTitle(fullTitle, testCaseTitleFormats);
+    const tags = tagsString.split(',').map(tag => tag.trim().replace(/['"]/g, '')).filter(tag => tag);
+    testCases.push({ title: cleanTitle, originalTitle: fullTitle, testCaseId, tags });
   }
-
-  // Process matches from string format
   while ((match = stringRegex.exec(content)) !== null) {
     const fullTitle = match[1];
     const tagsString = match[2];
-
-    // Extract test case ID from title if it exists
-    const { testCaseId, cleanTitle } = extractTestCaseIdFromTitle(fullTitle);
-
-    // Parse tags from string
-    const tags = tagsString
-      .split(',')
-      .map(tag => tag.trim())
-      .filter(tag => tag);
-
-    testCases.push({
-      title: cleanTitle,
-      originalTitle: fullTitle,
-      testCaseId,
-      tags
-    });
+    const { testCaseId, cleanTitle } = extractTestCaseIdFromTitle(fullTitle, testCaseTitleFormats); // Corrected this line
+    const tags = tagsString.split(',').map(tag => tag.trim()).filter(tag => tag);
+    testCases.push({ title: cleanTitle, originalTitle: fullTitle, testCaseId, tags });
   }
-
   return testCases;
 }
 

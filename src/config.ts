@@ -28,7 +28,8 @@ export function loadConfig(configPath?: string): AzureSyncConfig {
       automationStateField: process.env.AZURE_AUTOMATION_STATE_FIELD || 'Custom.AutomationState'
     },
     cypress: {
-      specPattern: process.env.CYPRESS_SPEC_PATTERN || 'cypress/e2e/**/*.{js,jsx,ts,tsx}'
+      specPattern: process.env.CYPRESS_SPEC_PATTERN || 'cypress/e2e/**/*.{js,jsx,ts,tsx}',
+      testCaseTitleFormats: [/^(\d+):\s*(.+)$/.toString()]
     },
     output: {
       mappingPath: path.join(process.cwd(), 'test-mapping')
@@ -117,7 +118,11 @@ module.exports = {
 
   cypress: {
     // Glob pattern to find spec files
-    specPattern: process.env.CYPRESS_SPEC_PATTERN || 'cypress/e2e/**/*.{js,jsx,ts,tsx}'
+    specPattern: process.env.CYPRESS_SPEC_PATTERN || 'cypress/e2e/**/*.{js,jsx,ts,tsx}',
+
+    // Regex patterns to extract test case ID from test title (e.g., /^(\d+): (.+)$/)
+    // The first capturing group should be the test case ID.
+    // testCaseTitleFormats: [/^(\d+): (.+)$/.toString()]
   },
 
   output: {
