@@ -15,8 +15,8 @@ This plugin automates the process of creating test cases in Azure Test Plans bas
 
 ## Prerequisites
 
-- Node.js (v14 or higher)
-- Cypress (v10 or higher)
+- Node.js (v20 or higher)
+- Cypress (v15 or higher)
 - Cypress tests with tags
 - Azure DevOps account with access to Test Plans
 - Personal Access Token (PAT) with appropriate permissions

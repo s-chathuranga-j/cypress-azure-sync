@@ -28,15 +28,15 @@ function initAzureSync(config) {
         on('task', {
             // Sync tests with Azure Test Plans
             syncWithAzure: async (options = {}) => {
-                var _a;
+                var _a, _b;
                 // Merge config with Cypress config and options
                 const mergedConfig = {
                     ...pluginConfig,
                     cypress: {
                         specPattern: options.specPattern ||
                             ((_a = pluginConfig.cypress) === null || _a === void 0 ? void 0 : _a.specPattern) ||
-                            cypressConfig.env.CYPRESS_SPEC_PATTERN ||
-                            cypressConfig.testFiles,
+                            ((_b = cypressConfig.env) === null || _b === void 0 ? void 0 : _b.CYPRESS_SPEC_PATTERN) ||
+                            cypressConfig.specPattern,
                         ...pluginConfig.cypress
                     }
                 };
