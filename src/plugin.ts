@@ -55,10 +55,10 @@ export function initAzureSync(config?: AzureSyncConfig | string) {
         const mergedConfig = {
           ...pluginConfig,
           cypress: {
-            specPattern: options.specPattern || 
-                         pluginConfig.cypress?.specPattern || 
-                         cypressConfig.env.CYPRESS_SPEC_PATTERN || 
-                         cypressConfig.testFiles,
+            specPattern: options.specPattern ||
+                         pluginConfig.cypress?.specPattern ||
+                         cypressConfig.env?.CYPRESS_SPEC_PATTERN ||
+                         cypressConfig.specPattern,
             ...pluginConfig.cypress
           }
         };
